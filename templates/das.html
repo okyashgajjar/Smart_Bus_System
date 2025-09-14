@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Bus Management System - User Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #4361ee;
+            --secondary: #3f37c9;
+            --success: #4cc9f0;
+            --warning: #f72585;
+            --info: #4895ef;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --user-sidebar: #3b5998;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7fb;
+            overflow-x: hidden;
+        }
+        #sidebar {
+            min-height: 100vh;
+            background: var(--user-sidebar);
+            color: white;
+            transition: all 0.3s;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+            position: fixed;
+            z-index: 1000;
+        }
+        #sidebar .sidebar-header {
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.2);
+        }
+        #sidebar ul li a {
+            padding: 15px 25px;
+            display: block;
+            color: rgba(255, 255, 255, 0.9);
+            text-decoration: none;
+            transition: all 0.3s;
+            border-left: 4px solid transparent;
+        }
+        #sidebar ul li a:hover,
+        #sidebar ul li a.active {
+            color: white;
+            background: rgba(0, 0, 0, 0.2);
+            border-left: 4px solid var(--primary);
+        }
+        #sidebar ul li a i {
+            margin-right: 10px;
+            width: 20px;
+            text-align: center;
+        }
+        #content {
+            margin-left: 250px;
+            min-height: 100vh;
+            transition: all 0.3s;
+        }
+        .navbar {
+            background: white;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 999;
+        }
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            margin-bottom: 24px;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        .card-header {
+            background-color: white;
+            border-bottom: 1px solid #eee;
+            font-weight: 600;
+            padding: 15px 20px;
+            border-radius: 10px 10px 0 0 !important;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .user-stats {
+            text-align: center;
+            padding: 20px;
+        }
+        .user-stats-value {
+            font-size: 24px;
+            font-weight: 700;
+            margin: 10px 0;
+        }
+        .user-stats-title {
+            font-size: 14px;
+            color: #6c757d;
+        }
+        .system-log {
+            font-family: monospace;
+            font-size: 0.85rem;
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .log-entry {
+            margin-bottom: 8px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #eee;
+        }
+        .log-time {
+            color: #6c757d;
+            margin-right: 10px;
+        }
+        .log-info {
+            color: #17a2b8;
+        }
+        .log-warning {
+            color: #ffc107;
+        }
+        .log-error {
+            color: #dc3545;
+        }
+        .log-success {
+            color: #28a745;
+        }
+        .page {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+        .page.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+        .dashboard-card {
+            height: 100%;
+        }
+        .dashboard-summary {
+            font-size: 0.9rem;
+        }
+        .dashboard-chart {
+            height: 250px;
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .dashboard-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .dashboard-list-item {
+            padding: 10px 15px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .dashboard-list-item:last-child {
+            border-bottom: none;
+        }
+        .btn-primary {
+            background-color: var(--primary);
+            border-color: var(--primary);
+        }
+        .btn-primary:hover {
+            background-color: var(--secondary);
+            border-color: var(--secondary);
+        }
+        .schedule-card {
+            border-left: 4px solid var(--primary);
+        }
+        .bus-status-available {
+            color: #28a745;
+            font-weight: 600;
+        }
+        .bus-status-occupied {
+            color: #ffc107;
+            font-weight: 600;
+        }
+        .bus-status-maintenance {
+            color: #dc3545;
+            font-weight: 600;
+        }
+        /* Responsive adjustments */
+        @media (max-width: 992px) {
+            #sidebar {
+                width: 80px;
+            }
+            #sidebar .sidebar-header h3,
+            #sidebar .sidebar-header p,
+            #sidebar ul li a span {
+                display: none;
+            }
+            #sidebar ul li a i {
+                margin-right: 0;
+                font-size: 1.2rem;
+            }
+            #content {
+                margin-left: 80px;
+            }
+        }
+        @media (max-width: 768px) {
+            #sidebar {
+                display: none;
+                width: 250px;
+            }
+            #sidebar.show {
+                display: block;
+                position: fixed;
+                height: 100%;
+                z-index: 1001;
+            }
+            #content {
+                margin-left: 0;
+            }
+            .navbar-brand {
+                font-size: 1.1rem;
+            }
+            .overlay {
+                display: none;
+                position: fixed;
+                width: 100%;
+                height: 100%;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background-color: rgba(0, 0, 0, 0.5);
+                z-index: 1000;
+            }
+            .overlay.active {
+                display: block;
+            }
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+        .profile-img {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid var(--primary);
+        }
+        /* Map specific styles */
+        #route-map {
+            height: 500px;
+            border-radius: 8px;
+            z-index: 1;
+        }
+        /* QR Code styles */
+        .qr-code-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 20px;
+        }
+        .qr-code {
+            width: 200px;
+            height: 200px;
+            border: 1px solid #ccc;
+            padding: 5px;
+        }
+    </style>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+</head>
+<body>
+    <div class="overlay" id="sidebar-overlay"></div>
+    <div class="container-fluid">
+        <div class="row">
+            <div id="sidebar" class="col-md-3 col-lg-2 d-md-block sidebar">
+                <div class="sidebar-header">
+                    <h3><i class="fas fa-bus"></i> <span>SBMS User</span></h3>
+                    <p>User Panel</p>
+                </div>
+                <ul class="nav flex-column">
+                    <li>
+                        <a href="#dashboard" class="nav-link active" data-page="dashboard">
+                            <i class="fas fa-tachometer-alt"></i> <span>Dashboard</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#bus-schedules" class="nav-link" data-page="bus-schedules">
+                            <i class="fas fa-clock"></i> <span>Bus Schedules</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#my-bookings" class="nav-link" data-page="my-bookings">
+                            <i class="fas fa-ticket-alt"></i> <span>My Bookings</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#routes" class="nav-link" data-page="routes">
+                            <i class="fas fa-route"></i> <span>Routes</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#eta-predictor" class="nav-link" data-page="eta-predictor">
+                            <i class="fas fa-stopwatch"></i> <span>Live ETA Predictor</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#profile" class="nav-link" data-page="profile">
+                            <i class="fas fa-user"></i> <span>My Profile</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/" class="nav-link">
+                            <i class="fas fa-arrow-left"></i> <span>Logout</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+            <div id="content" class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
+                <nav class="navbar navbar-expand-lg navbar-light">
+                    <div class="container-fluid">
+                        <button class="btn btn-sm btn-primary d-md-none" type="button" id="sidebar-toggle">
+                            <i class="fas fa-bars"></i>
+                        </button>
+                        <span class="navbar-brand mb-0 h1" id="page-title">Dashboard</span>
+                        <div class="d-flex align-items-center">
+                            <span class="badge bg-info me-2">
+                                <i class="fas fa-circle me-1" style="font-size: 0.5rem;"></i> User Mode
+                            </span>
+                            <span id="current-time" class="text-muted me-3"></span>
+                            <div class="dropdown">
+                                <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button"
+                                    id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="fas fa-user me-1"></i> John Doe
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                                    <li><a class="dropdown-item" href="#profile"><i class="fas fa-user me-2"></i> My
+                                            Profile</a></li>
+                                    <li><a class="dropdown-item" href="#"><i class="fas fa-cog me-2"></i> Settings</a>
+                                    </li>
+                                    <li>
+                                        <hr class="dropdown-divider">
+                                    </li>
+                                    <li><a class="dropdown-item" href="/"><i class="fas fa-sign-out-alt me-2"></i>
+                                            Logout</a></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </nav>
+                <div id="dashboard" class="page active">
+                    <div class="container-fluid mt-4">
+                        <div class="row">
+                            <div class="col-md-3">
+                                <div class="card dashboard-card">
+                                    <div class="user-stats">
+                                        <i class="fas fa-ticket-alt text-primary fa-2x"></i>
+                                        <div class="user-stats-value" id="total-bookings">5</div>
+                                        <div class="user-stats-title">Total Bookings</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card dashboard-card">
+                                    <div class="user-stats">
+                                        <i class="fas fa-bus text-success fa-2x"></i>
+                                        <div class="user-stats-value" id="active-routes">12</div>
+                                        <div class="user-stats-title">Active Routes</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card dashboard-card">
+                                    <div class="user-stats">
+                                        <i class="fas fa-route text-info fa-2x"></i>
+                                        <div class="user-stats-value" id="upcoming-trips">2</div>
+                                        <div class="user-stats-title">Upcoming Trips</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card dashboard-card">
+                                    <div class="user-stats">
+                                        <i class="fas fa-star text-warning fa-2x"></i>
+                                        <div class="user-stats-value" id="user-points">350</div>
+                                        <div class="user-stats-title">Reward Points</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row mt-4">
+                            <div class="col-lg-8">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <i class="fas fa-calendar-alt me-2"></i> Upcoming Trips
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="dashboard-list" id="upcoming-trips-list">
+                                            <!-- Data populated by JS -->
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-4">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <i class="fas fa-heart me-2"></i> Favorite Routes
+                                    </div>
+                                    <div class="card-body p-0">
+                                        <div class="dashboard-list" id="favorite-routes-list">
+                                           <!-- Data populated by JS -->
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="bus-schedules" class="page">
+                    <div class="container-fluid mt-4">
+                        <h2>Bus Schedules</h2>
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="fas fa-clock me-2"></i> Today's Schedule
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>Route</th>
+                                                <th>Departure Time</th>
+                                                <th>Arrival Time</th>
+                                                <th>Status</th>
+                                                <th>Bus Number</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td>R101 - Central to North</td>
+                                                <td>08:00 AM</td>
+                                                <td>08:45 AM</td>
+                                                <td><span class="badge bg-success">On Time</span></td>
+                                                <td>B001</td>
+                                            </tr>
+                                            <tr>
+                                                <td>R102 - East to West</td>
+                                                <td>09:30 AM</td>
+                                                <td>10:05 AM</td>
+                                                <td><span class="badge bg-warning">Delayed 5 min</span></td>
+                                                <td>B002</td>
+                                            </tr>
+                                            <tr>
+                                                <td>R103 - North to South</td>
+                                                <td>11:00 AM</td>
+                                                <td>11:40 AM</td>
+                                                <td><span class="badge bg-info">Scheduled</span></td>
+                                                <td>B003</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="my-bookings" class="page">
+                    <div class="container-fluid mt-4">
+                        <h2>My Bookings</h2>
+                        <div class="row">
+                            <div class="col-md-8">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <i class="fas fa-ticket-alt me-2"></i> Recent Bookings
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="dashboard-list" id="bookings-list">
+                                            <div class="dashboard-list-item">
+                                                <div>
+                                                    <div class="fw-bold">R101 - Central to North</div>
+                                                    <div class="small text-muted">Date: 2025-09-15 | Time: 08:00 AM | Seats: 2 (A3, A4)</div>
+                                                </div>
+                                                <span class="badge bg-success">Confirmed</span>
+                                            </div>
+                                            <div class="dashboard-list-item">
+                                                <div>
+                                                    <div class="fw-bold">R102 - East to West</div>
+                                                    <div class="small text-muted">Date: 2025-09-16 | Time: 02:30 PM | Seats: 1 (B2)</div>
+                                                </div>
+                                                <span class="badge bg-warning">Pending</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <i class="fas fa-plus me-2"></i> Quick Actions
+                                    </div>
+                                    <div class="card-body">
+                                        <button class="btn btn-primary w-100 mb-2">
+                                            <i class="fas fa-plus me-1"></i> New Booking
+                                        </button>
+                                        <button class="btn btn-outline-secondary w-100 mb-2">
+                                            <i class="fas fa-search me-1"></i> Search Routes
+                                        </button>
+                                        <button class="btn btn-outline-info w-100">
+                                            <i class="fas fa-download me-1"></i> Download Ticket
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="routes" class="page">
+                    <div class="container-fluid mt-4">
+                        <h2>Bus Routes</h2>
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <i class="fas fa-map me-2"></i> Route Map
+                            </div>
+                            <div class="card-body">
+                                <div id="route-map"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="eta-predictor" class="page">
+                    <div class="container-fluid mt-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="fas fa-stopwatch me-2"></i> Bus Arrival Time (ETA) Predictor
+                            </div>
+                            <div class="card-body">
+                                <p class="text-muted">Select your route and journey details to get a live ETA prediction
+                                    powered by our machine learning model.</p>
+                                <div class="row align-items-end">
+                                    <div class="col-md-3">
+                                        <label for="eta-route" class="form-label">Your Route</label>
+                                        <select id="eta-route" class="form-select"></select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label for="eta-start-stop" class="form-label">Starting From</label>
+                                        <select id="eta-start-stop" class="form-select"></select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label for="eta-end-stop" class="form-label">Going To</label>
+                                        <select id="eta-end-stop" class="form-select"></select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <button class="btn btn-primary w-100" id="predict-eta-btn">
+                                            <i class="fas fa-calculator me-1"></i> Calculate ETA
+                                        </button>
+                                    </div>
+                                </div>
+                                <div id="eta-result-container" class="text-center mt-4 p-4 rounded"
+                                    style="background-color: #f8f9fa; display: none;">
+                                    <h4>Estimated Travel Time</h4>
+                                    <h2 class="display-4 fw-bold text-primary" id="eta-result-value">---</h2>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="profile" class="page">
+                    <div class="container-fluid mt-4">
+                        <h2>My Profile</h2>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="card">
+                                    <div class="card-body text-center">
+                                        <img src="https://via.placeholder.com/150" class="profile-img mb-3" alt="Profile">
+                                        <h5>John Doe</h5>
+                                        <p class="text-muted">john.doe@example.com</p>
+                                        <p class="text-muted">Member since 2023</p>
+                                        <button class="btn btn-outline-primary btn-sm">
+                                            <i class="fas fa-edit me-1"></i> Edit Profile
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-8">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <i class="fas fa-user me-2"></i> Profile Information
+                                    </div>
+                                    <div class="card-body">
+                                        <form>
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <div class="mb-3">
+                                                        <label class="form-label">Full Name</label>
+                                                        <input type="text" class="form-control" value="John Doe">
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <div class="mb-3">
+                                                        <label class="form-label">Email</label>
+                                                        <input type="email" class="form-control" value="john.doe@example.com">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <div class="mb-3">
+                                                        <label class="form-label">Phone</label>
+                                                        <input type="tel" class="form-control" value="+1 234 567 8900">
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <div class="mb-3">
+                                                        <label class="form-label">Date of Birth</label>
+                                                        <input type="date" class="form-control" value="1990-01-01">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">Address</label>
+                                                <textarea class="form-control" rows="3">123 Main Street, City, State 12345</textarea>
+                                            </div>
+                                            <button type="submit" class="btn btn-primary">
+                                                <i class="fas fa-save me-1"></i> Save Changes
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script>
+        // Static data for the dashboard UI (can be replaced with API calls)
+        const appData = {
+            bookings: [
+                { id: '#B20250914', route: '12A - Central to North Terminal', date: '2025-09-15', time: '08:00 AM', seats: '2 (A3, A4)', status: 'upcoming' },
+                { id: '#B20250915', route: '8B - East Gate to West Mall', date: '2025-09-16', time: '02:30 PM', seats: '1 (B2)', status: 'upcoming' },
+            ],
+            favorites: [
+                { name: 'Route 12A', description: 'Central Station to North Terminal' },
+                { name: 'Route 8B', description: 'East Gate to West Mall' }
+            ],
+            user: {
+                points: 350
+            },
+            map: null,
+        };
+
+        // Function to show a page and update nav link
+        function showPage(pageId) {
+            $('.page').removeClass('active');
+            $(`#${pageId}`).addClass('active');
+            $('.nav-link').removeClass('active');
+            $(`.nav-link[data-page="${pageId}"]`).addClass('active');
+            const pageTitle = $(`.nav-link[data-page="${pageId}"] span`).text();
+            $('#page-title').text(pageTitle);
+
+            if (pageId === 'routes' && !appData.map) {
+                initMap();
+            }
+
+            if ($(window).width() < 768) {
+                $('#sidebar').removeClass('show');
+                $('#sidebar-overlay').removeClass('active');
+            }
+        }
+
+        // Initialize map
+        function initMap() {
+            appData.map = L.map('route-map').setView([23.0225, 72.5714], 12); // Centered on Ahmedabad
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(appData.map);
+            setTimeout(() => appData.map.invalidateSize(), 300);
+        }
+
+        // Initialize the dashboard on page load
+        $(document).ready(function () {
+            // Update stats
+            $('#total-bookings').text(appData.bookings.length);
+            $('#upcoming-trips').text(appData.bookings.filter(b => b.status === 'upcoming').length);
+            $('#user-points').text(appData.user.points);
+
+            // Populate upcoming trips
+            const tripsList = $('#upcoming-trips-list');
+            tripsList.empty();
+            appData.bookings.filter(b => b.status === 'upcoming').forEach(booking => {
+                tripsList.append(`
+                    <div class="dashboard-list-item">
+                        <div>
+                            <div class="fw-bold">${booking.route}</div>
+                            <div class="small text-muted">Departure: ${new Date(booking.date).toLocaleDateString()}, ${booking.time}</div>
+                        </div>
+                        <span class="badge bg-success">Confirmed</span>
+                    </div>`);
+            });
+
+             // Populate favorite routes
+            const favList = $('#favorite-routes-list');
+            favList.empty();
+            appData.favorites.forEach(fav => {
+                favList.append(`
+                    <div class="dashboard-list-item">
+                        <div>
+                            <div class="fw-bold">${fav.name}</div>
+                            <div class="small text-muted">${fav.description}</div>
+                        </div>
+                        <i class="fas fa-heart text-danger"></i>
+                    </div>`);
+            });
+
+            // Sidebar and navigation handlers
+            $('#sidebar-toggle, #sidebar-overlay').click(() => {
+                $('#sidebar').toggleClass('show');
+                $('#sidebar-overlay').toggleClass('active');
+            });
+
+            $('.nav-link').click(function(e) {
+                const pageId = $(this).data('page');
+                if (pageId) {
+                    e.preventDefault();
+                    showPage(pageId);
+                }
+            });
+
+            // Update clock
+            function updateTime() {
+                $('#current-time').text(new Date().toLocaleTimeString());
+            }
+            updateTime();
+            setInterval(updateTime, 1000);
+        });
+
+        // --- START: MODIFIED CODE FOR ETA PREDICTOR ---
+        document.addEventListener('DOMContentLoaded', function() {
+            // This variable is created by Jinja from the data passed in app.py
+            const etaRoutesData = {{ routes_data | tojson }};
+
+            const etaRouteSelect = document.getElementById('eta-route');
+            const startStopSelect = document.getElementById('eta-start-stop');
+            const endStopSelect = document.getElementById('eta-end-stop');
+
+            if (etaRouteSelect) {
+                Object.keys(etaRoutesData).forEach(routeId => {
+                    etaRouteSelect.add(new Option(routeId, routeId));
+                });
+            }
+
+            function updateEtaStopOptions() {
+                if (!etaRouteSelect || !startStopSelect || !endStopSelect) return;
+                const selectedRoute = etaRouteSelect.value;
+                const stops = etaRoutesData[selectedRoute];
+                startStopSelect.innerHTML = '';
+                endStopSelect.innerHTML = '';
+                if (stops) {
+                    stops.forEach(stop => {
+                        startStopSelect.add(new Option(stop, stop));
+                        endStopSelect.add(new Option(stop, stop));
+                    });
+                    if (stops.length > 1) {
+                       startStopSelect.value = stops[0];
+                       endStopSelect.value = stops[1];
+                    }
+                }
+            }
+            
+            updateEtaStopOptions();
+            if (etaRouteSelect) {
+                etaRouteSelect.addEventListener('change', updateEtaStopOptions);
+            }
+
+            const predictBtn = document.getElementById('predict-eta-btn');
+            if (predictBtn) {
+                predictBtn.addEventListener('click', async function () {
+                    const routeId = etaRouteSelect.value;
+                    const startStop = startStopSelect.value;
+                    const endStop = endStopSelect.value;
+
+                    if (startStop === endStop) {
+                        alert('Starting and destination stops cannot be the same.');
+                        return;
+                    }
+
+                    const resultContainer = document.getElementById('eta-result-container');
+                    const resultValue = document.getElementById('eta-result-value');
+                    resultValue.innerHTML = '<div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>';
+                    resultContainer.style.display = 'block';
+
+                    try {
+                        const response = await fetch('/predict_eta', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                route_id: routeId,
+                                current_stop: startStop,
+                                destination_stop: endStop
+                            })
+                        });
+                        
+                        const data = await response.json();
+                        if (!response.ok) {
+                            throw new Error(data.error || `HTTP error! status: ${response.status}`);
+                        }
+                        
+                        const minutes = data.total_seconds / 60;
+                        resultValue.innerHTML = `${minutes.toFixed(1)} <span class="fs-4 text-muted">minutes</span>`;
+
+                    } catch (error) {
+                        console.error("Prediction fetch error:", error);
+                        resultValue.textContent = 'Error';
+                        alert(error.message);
+                    }
+                });
+            }
+        });
+        // --- END: MODIFIED CODE FOR ETA PREDICTOR ---
+    </script>
+</body>
+</html>

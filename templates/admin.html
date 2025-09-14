@@ -1,0 +1,1858 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Smart Bus Management System</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js for System Health -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #4361ee;
+            --secondary: #3f37c9;
+            --success: #4cc9f0;
+            --warning: #f72585;
+            --info: #4895ef;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --admin-dark: #1a202c;
+            --admin-sidebar: #2d3748;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7fb;
+            overflow-x: hidden;
+        }
+
+        #sidebar {
+            min-height: 100vh;
+            background: var(--admin-sidebar);
+            color: white;
+            transition: all 0.3s;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+            position: fixed;
+            z-index: 1000;
+        }
+
+        #sidebar .sidebar-header {
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        #sidebar ul li a {
+            padding: 15px 25px;
+            display: block;
+            color: rgba(255, 255, 255, 0.9);
+            text-decoration: none;
+            transition: all 0.3s;
+            border-left: 4px solid transparent;
+        }
+
+        #sidebar ul li a:hover,
+        #sidebar ul li a.active {
+            color: white;
+            background: rgba(0, 0, 0, 0.2);
+            border-left: 4px solid var(--primary);
+        }
+
+        #sidebar ul li a i {
+            margin-right: 10px;
+            width: 20px;
+            text-align: center;
+        }
+
+        #content {
+            margin-left: 250px;
+            min-height: 100vh;
+            transition: all 0.3s;
+        }
+
+        .navbar {
+            background: white;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 999;
+        }
+
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            margin-bottom: 24px;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-header {
+            background-color: white;
+            border-bottom: 1px solid #eee;
+            font-weight: 600;
+            padding: 15px 20px;
+            border-radius: 10px 10px 0 0 !important;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .admin-stats {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .admin-stats-value {
+            font-size: 24px;
+            font-weight: 700;
+            margin: 10px 0;
+        }
+
+        .admin-stats-title {
+            font-size: 14px;
+            color: #6c757d;
+        }
+
+        .admin-table th {
+            background-color: #f8f9fa;
+        }
+
+        .user-role {
+            font-size: 0.8rem;
+            padding: 0.35em 0.65em;
+        }
+
+        .user-active {
+            background-color: #28a745;
+        }
+
+        .user-inactive {
+            background-color: #6c757d;
+        }
+
+        .user-pending {
+            background-color: #ffc107;
+        }
+
+        .system-log {
+            font-family: monospace;
+            font-size: 0.85rem;
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .log-entry {
+            margin-bottom: 8px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .log-time {
+            color: #6c757d;
+            margin-right: 10px;
+        }
+
+        .log-info {
+            color: #17a2b8;
+        }
+
+        .log-warning {
+            color: #ffc107;
+        }
+
+        .log-error {
+            color: #dc3545;
+        }
+
+        .log-success {
+            color: #28a745;
+        }
+
+        .settings-group {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .settings-title {
+            font-weight: 600;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .page {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        .notification-badge {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            font-size: 0.6rem;
+            padding: 0.2em 0.4em;
+        }
+
+        /* New styles for added features */
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .timetable-container {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .timetable-entry {
+            border-left: 4px solid var(--primary);
+            padding: 10px 15px;
+            margin-bottom: 10px;
+            background-color: #f8f9fa;
+            border-radius: 0 5px 5px 0;
+        }
+
+        .timetable-time {
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .timetable-route {
+            font-weight: 500;
+        }
+
+        .timetable-status {
+            font-size: 0.85rem;
+            padding: 0.2em 0.6em;
+            border-radius: 12px;
+        }
+
+        .form-section {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        /* Toast notification */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+        }
+
+        /* Chart containers */
+        .chart-container {
+            position: relative;
+            height: 250px;
+            margin-bottom: 20px;
+        }
+
+        /* Permission checkbox styling */
+        .permission-item {
+            margin-bottom: 10px;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+        }
+
+        /* Log filter controls */
+        .log-filters {
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 992px) {
+            #sidebar {
+                width: 80px;
+            }
+
+            #sidebar .sidebar-header h3,
+            #sidebar .sidebar-header p,
+            #sidebar ul li a span {
+                display: none;
+            }
+
+            #sidebar ul li a i {
+                margin-right: 0;
+                font-size: 1.2rem;
+            }
+
+            #content {
+                margin-left: 80px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            #sidebar {
+                display: none;
+                width: 250px;
+            }
+
+            #sidebar.show {
+                display: block;
+                position: fixed;
+                height: 100%;
+                z-index: 1001;
+            }
+
+            #content {
+                margin-left: 0;
+            }
+
+            .navbar-brand {
+                font-size: 1.1rem;
+            }
+
+            .overlay {
+                display: none;
+                position: fixed;
+                width: 100%;
+                height: 100%;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background-color: rgba(0, 0, 0, 0.5);
+                z-index: 1000;
+            }
+
+            .overlay.active {
+                display: block;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+                gap: 5px;
+            }
+
+            .chart-container {
+                height: 200px;
+            }
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+
+        .modal-backdrop {
+            z-index: 1040;
+        }
+
+        .modal {
+            z-index: 1050;
+        }
+
+        .user-form .form-label {
+            font-weight: 500;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="overlay" id="sidebar-overlay"></div>
+    <div class="toast-container"></div>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <div id="sidebar" class="col-md-3 col-lg-2 d-md-block sidebar">
+                <div class="sidebar-header">
+                    <h3><i class="fas fa-bus"></i> <span>SBMS Admin</span></h3>
+                    <p>Admin Panel</p>
+                </div>
+                <ul class="nav flex-column">
+                    <li>
+                        <a href="#admin-dashboard" class="nav-link active" data-page="admin-dashboard">
+                            <i class="fas fa-tachometer-alt"></i> <span>Dashboard</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#user-management" class="nav-link" data-page="user-management">
+                            <i class="fas fa-users"></i> <span>User Management</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#bus-management" class="nav-link" data-page="bus-management">
+                            <i class="fas fa-bus"></i> <span>Bus Management</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#route-management" class="nav-link" data-page="route-management">
+                            <i class="fas fa-route"></i> <span>Route Management</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#timetable-management" class="nav-link" data-page="timetable-management">
+                            <i class="fas fa-clock"></i> <span>Timetable Management</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#system-config" class="nav-link" data-page="system-config">
+                            <i class="fas fa-cog"></i> <span>System Configuration</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#access-control" class="nav-link" data-page="access-control">
+                            <i class="fas fa-lock"></i> <span>Access Control</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#audit-logs" class="nav-link" data-page="audit-logs">
+                            <i class="fas fa-clipboard-list"></i> <span>Audit Logs</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#system-health" class="nav-link" data-page="system-health">
+                            <i class="fas fa-heartbeat"></i> <span>System Health</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#demand-predictor" class="nav-link" data-page="demand-predictor">
+                            <i class="fas fa-chart-line"></i> <span>Demand Predictor</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/" class="nav-link">
+                            <i class="fas fa-arrow-left"></i> <span>Logout (to Login Page)</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+            <!-- Main Content -->
+            <div id="content" class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
+                <!-- Navbar -->
+                <nav class="navbar navbar-expand-lg navbar-light">
+                    <div class="container-fluid">
+                        <button class="btn btn-sm btn-primary d-md-none" type="button" id="sidebar-toggle">
+                            <i class="fas fa-bars"></i>
+                        </button>
+                        <span class="navbar-brand mb-0 h1" id="page-title">Admin Dashboard</span>
+                        <div class="d-flex align-items-center">
+                            <span class="badge bg-success me-2">
+                                <i class="fas fa-circle me-1" style="font-size: 0.5rem;"></i> Admin Mode
+                            </span>
+                            <span id="current-time" class="text-muted me-3"></span>
+                            <div class="dropdown">
+                                <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button"
+                                    id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="fas fa-user-shield me-1"></i> Super Admin
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                                    <li><a class="dropdown-item" href="#"><i class="fas fa-user me-2"></i> My
+                                            Profile</a></li>
+                                    <li><a class="dropdown-item" href="#"><i class="fas fa-cog me-2"></i> Settings</a>
+                                    </li>
+                                    <li>
+                                        <hr class="dropdown-divider">
+                                    </li>
+                                    <li><a class="dropdown-item" href="/"><i class="fas fa-sign-out-alt me-2"></i>
+                                            Logout</a></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </nav>
+                <!-- Admin Dashboard Page -->
+                <div id="admin-dashboard" class="page active">
+                    <div class="container-fluid mt-4">
+                        <!-- Stats Cards -->
+                        <div class="row">
+                            <div class="col-md-3">
+                                <div class="card">
+                                    <div class="admin-stats">
+                                        <i class="fas fa-users text-primary fa-2x"></i>
+                                        <div class="admin-stats-value" id="total-users">42</div>
+                                        <div class="admin-stats-title">Total Users</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card">
+                                    <div class="admin-stats">
+                                        <i class="fas fa-bus text-success fa-2x"></i>
+                                        <div class="admin-stats-value" id="active-buses">18</div>
+                                        <div class="admin-stats-title">Active Buses</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card">
+                                    <div class="admin-stats">
+                                        <i class="fas fa-route text-info fa-2x"></i>
+                                        <div class="admin-stats-value" id="total-routes">6</div>
+                                        <div class="admin-stats-title">Active Routes</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card">
+                                    <div class="admin-stats">
+                                        <i class="fas fa-exclamation-triangle text-warning fa-2x"></i>
+                                        <div class="admin-stats-value" id="system-issues">3</div>
+                                        <div class="admin-stats-title">System Issues</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Recent Activity and System Status -->
+                        <div class="row mt-4">
+                            <div class="col-lg-8">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <i class="fas fa-history me-2"></i> Recent Activity
+                                        <button class="btn btn-sm btn-outline-primary" id="refresh-logs">
+                                            <i class="fas fa-sync-alt"></i> Refresh
+                                        </button>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="system-log" id="activity-log">
+                                            <div class="log-entry">
+                                                <span class="log-time">10:42:15</span>
+                                                <span class="log-info">User 'admin' logged in from 192.168.1.15</span>
+                                            </div>
+                                            <div class="log-entry">
+                                                <span class="log-time">10:38:22</span>
+                                                <span class="log-success">Schedule optimized for Route 12A</span>
+                                            </div>
+                                            <div class="log-entry">
+                                                <span class="log-time">10:35:10</span>
+                                                <span class="log-warning">Bus B234 running 8 minutes behind
+                                                    schedule</span>
+                                            </div>
+                                            <div class="log-entry">
+                                                <span class="log-time">10:30:45</span>
+                                                <span class="log-info">New user 'johndoe' created by admin</span>
+                                            </div>
+                                            <div class="log-entry">
+                                                <span class="log-time">10:25:30</span>
+                                                <span class="log-error">API connection timeout to GPS service</span>
+                                            </div>
+                                            <div class="log-entry">
+                                                <span class="log-time">10:20:15</span>
+                                                <span class="log-info">System backup completed successfully</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-4">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <i class="fas fa-server me-2"></i> System Status
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="mb-3">
+                                            <div class="d-flex justify-content-between mb-1">
+                                                <span>CPU Usage</span>
+                                                <span id="cpu-usage">42%</span>
+                                            </div>
+                                            <div class="progress">
+                                                <div class="progress-bar bg-success" role="progressbar"
+                                                    style="width: 42%"></div>
+                                            </div>
+                                        </div>
+                                        <div class="mb-3">
+                                            <div class="d-flex justify-content-between mb-1">
+                                                <span>Memory Usage</span>
+                                                <span id="memory-usage">68%</span>
+                                            </div>
+                                            <div class="progress">
+                                                <div class="progress-bar bg-warning" role="progressbar"
+                                                    style="width: 68%"></div>
+                                            </div>
+                                        </div>
+                                        <div class="mb-3">
+                                            <div class="d-flex justify-content-between mb-1">
+                                                <span>Disk Space</span>
+                                                <span id="disk-usage">35%</span>
+                                            </div>
+                                            <div class="progress">
+                                                <div class="progress-bar bg-info" role="progressbar" style="width: 35%">
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="mb-3">
+                                            <div class="d-flex justify-content-between mb-1">
+                                                <span>Network Traffic</span>
+                                                <span id="network-usage">1.2 Gb/s</span>
+                                            </div>
+                                            <div class="progress">
+                                                <div class="progress-bar bg-primary" role="progressbar"
+                                                    style="width: 60%"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- User Management Page -->
+                <div id="user-management" class="page">
+                    <div class="container-fluid mt-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="fas fa-users me-2"></i> User Management
+                                <button class="btn btn-sm btn-primary" data-bs-toggle="modal"
+                                    data-bs-target="#userModal" data-action="add">
+                                    <i class="fas fa-plus me-1"></i> Add User
+                                </button>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-hover admin-table" id="users-table">
+                                        <thead>
+                                            <tr>
+                                                <th>ID</th>
+                                                <th>Name</th>
+                                                <th>Email</th>
+                                                <th>Role</th>
+                                                <th>Status</th>
+                                                <th>Last Login</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="users-table-body">
+                                            <!-- User data will be populated here by JavaScript -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Bus Management Page -->
+                <div id="bus-management" class="page">
+                    <div class="container-fluid mt-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="fas fa-bus me-2"></i> Bus Management
+                                <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#busModal"
+                                    data-action="add">
+                                    <i class="fas fa-plus me-1"></i> Add Bus
+                                </button>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-hover admin-table" id="buses-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Bus ID</th>
+                                                <th>License Plate</th>
+                                                <th>Model</th>
+                                                <th>Capacity</th>
+                                                <th>Status</th>
+                                                <th>Current Route</th>
+                                                <th>Last Maintenance</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="buses-table-body">
+                                            <!-- Bus data will be populated here by JavaScript -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Route Management Page -->
+                <div id="route-management" class="page">
+                    <div class="container-fluid mt-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="fas fa-route me-2"></i> Route Management
+                                <button class="btn btn-sm btn-primary" data-bs-toggle="modal"
+                                    data-bs-target="#routeModal" data-action="add">
+                                    <i class="fas fa-plus me-1"></i> Add Route
+                                </button>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-hover admin-table" id="routes-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Route ID</th>
+                                                <th>Route Name</th>
+                                                <th>Start Point</th>
+                                                <th>End Point</th>
+                                                <th>Distance</th>
+                                                <th>Estimated Time</th>
+                                                <th>Stops</th>
+                                                <th>Status</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="routes-table-body">
+                                            <!-- Route data will be populated here by JavaScript -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Timetable Management Page -->
+                <div id="timetable-management" class="page">
+                    <div class="container-fluid mt-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="fas fa-clock me-2"></i> Timetable Management
+                                <div>
+                                    <button class="btn btn-sm btn-primary" data-bs-toggle="modal"
+                                        data-bs-target="#timetableModal" data-action="add">
+                                        <i class="fas fa-plus me-1"></i> Add Timetable Entry
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-info ms-2" id="refresh-timetable">
+                                        <i class="fas fa-sync-alt me-1"></i> Refresh
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="row mb-4">
+                                    <div class="col-md-6">
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="fas fa-calendar"></i></span>
+                                            <input type="date" class="form-control" id="timetable-date">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="fas fa-route"></i></span>
+                                            <select class="form-select" id="route-filter">
+                                                <option value="">All Routes</option>
+                                                <!-- Routes will be populated by JS -->
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="timetable-container" id="timetable-entries">
+                                    <!-- Timetable entries will be populated here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- System Configuration Page -->
+                <div id="system-config" class="page">
+                    <div class="container-fluid mt-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="fas fa-cog me-2"></i> System Configuration
+                                <button class="btn btn-sm btn-success" id="save-system-config">
+                                    <i class="fas fa-save me-1"></i> Save Settings
+                                </button>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="settings-group">
+                                            <h5 class="settings-title">General Settings</h5>
+                                            <div class="mb-3">
+                                                <label for="system-name" class="form-label">System Name</label>
+                                                <input type="text" class="form-control" id="system-name"
+                                                    value="Smart Bus Management System">
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="timezone" class="form-label">Timezone</label>
+                                                <select class="form-select" id="timezone">
+                                                    <option value="UTC-5">EST (UTC-5)</option>
+                                                    <option value="UTC-6">CST (UTC-6)</option>
+                                                    <option value="UTC-7">MST (UTC-7)</option>
+                                                    <option value="UTC-8" selected>PST (UTC-8)</option>
+                                                </select>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="date-format" class="form-label">Date Format</label>
+                                                <select class="form-select" id="date-format">
+                                                    <option value="MM/DD/YYYY" selected>MM/DD/YYYY</option>
+                                                    <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+                                                    <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="settings-group">
+                                            <h5 class="settings-title">Notification Settings</h5>
+                                            <div class="form-check form-switch mb-3">
+                                                <input class="form-check-input" type="checkbox" id="email-notifications"
+                                                    checked>
+                                                <label class="form-check-label" for="email-notifications">Enable Email
+                                                    Notifications</label>
+                                            </div>
+                                            <div class="form-check form-switch mb-3">
+                                                <input class="form-check-input" type="checkbox" id="sms-notifications">
+                                                <label class="form-check-label" for="sms-notifications">Enable SMS
+                                                    Notifications</label>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="notification-email" class="form-label">Notification Email
+                                                    Address</label>
+                                                <input type="email" class="form-control" id="notification-email"
+                                                    value="admin@example.com">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="settings-group">
+                                            <h5 class="settings-title">System Parameters</h5>
+                                            <div class="mb-3">
+                                                <label for="session-timeout" class="form-label">Session Timeout
+                                                    (minutes)</label>
+                                                <input type="number" class="form-control" id="session-timeout"
+                                                    value="30" min="5" max="120">
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="max-login-attempts" class="form-label">Max Login
+                                                    Attempts</label>
+                                                <input type="number" class="form-control" id="max-login-attempts"
+                                                    value="5" min="1" max="10">
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="data-retention" class="form-label">Data Retention Period
+                                                    (days)</label>
+                                                <input type="number" class="form-control" id="data-retention"
+                                                    value="365" min="30" max="1095">
+                                            </div>
+                                        </div>
+                                        <div class="settings-group">
+                                            <h5 class="settings-title">Backup Settings</h5>
+                                            <div class="form-check form-switch mb-3">
+                                                <input class="form-check-input" type="checkbox" id="auto-backup"
+                                                    checked>
+                                                <label class="form-check-label" for="auto-backup">Enable Automatic
+                                                    Backups</label>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="backup-frequency" class="form-label">Backup
+                                                    Frequency</label>
+                                                <select class="form-select" id="backup-frequency">
+                                                    <option value="daily">Daily</option>
+                                                    <option value="weekly" selected>Weekly</option>
+                                                    <option value="monthly">Monthly</option>
+                                                </select>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="backup-time" class="form-label">Backup Time</label>
+                                                <input type="time" class="form-control" id="backup-time" value="02:00">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Access Control Page -->
+                <div id="access-control" class="page">
+                    <div class="container-fluid mt-4">
+                        <div class="row">
+                            <div class="col-md-5">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <i class="fas fa-user-tag me-2"></i> Roles
+                                        <button class="btn btn-sm btn-primary" id="add-role-btn">
+                                            <i class="fas fa-plus me-1"></i> Add Role
+                                        </button>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="list-group" id="roles-list">
+                                            <a href="#" class="list-group-item list-group-item-action active"
+                                                data-role-id="admin">
+                                                <div class="d-flex w-100 justify-content-between">
+                                                    <h6 class="mb-1">Administrator</h6>
+                                                    <small>3 users</small>
+                                                </div>
+                                                <p class="mb-1">Full system access</p>
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action"
+                                                data-role-id="operator">
+                                                <div class="d-flex w-100 justify-content-between">
+                                                    <h6 class="mb-1">Operator</h6>
+                                                    <small>8 users</small>
+                                                </div>
+                                                <p class="mb-1">Bus and route management</p>
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action"
+                                                data-role-id="driver">
+                                                <div class="d-flex w-100 justify-content-between">
+                                                    <h6 class="mb-1">Driver</h6>
+                                                    <small>25 users</small>
+                                                </div>
+                                                <p class="mb-1">Limited to assigned bus operations</p>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-7">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <i class="fas fa-key me-2"></i> Permissions for: <span
+                                            id="selected-role">Administrator</span>
+                                    </div>
+                                    <div class="card-body">
+                                        <div id="permissions-container">
+                                            <div class="permission-item">
+                                                <div class="form-check form-switch">
+                                                    <input class="form-check-input" type="checkbox"
+                                                        id="user-management-perm" checked disabled>
+                                                    <label class="form-check-label" for="user-management-perm">User
+                                                        Management</label>
+                                                </div>
+                                            </div>
+                                            <div class="permission-item">
+                                                <div class="form-check form-switch">
+                                                    <input class="form-check-input" type="checkbox"
+                                                        id="bus-management-perm" checked>
+                                                    <label class="form-check-label" for="bus-management-perm">Bus
+                                                        Management</label>
+                                                </div>
+                                            </div>
+                                            <div class="permission-item">
+                                                <div class="form-check form-switch">
+                                                    <input class="form-check-input" type="checkbox"
+                                                        id="route-management-perm" checked>
+                                                    <label class="form-check-label" for="route-management-perm">Route
+                                                        Management</label>
+                                                </div>
+                                            </div>
+                                            <div class="permission-item">
+                                                <div class="form-check form-switch">
+                                                    <input class="form-check-input" type="checkbox"
+                                                        id="timetable-management-perm" checked>
+                                                    <label class="form-check-label"
+                                                        for="timetable-management-perm">Timetable Management</label>
+                                                </div>
+                                            </div>
+                                            <div class="permission-item">
+                                                <div class="form-check form-switch">
+                                                    <input class="form-check-input" type="checkbox"
+                                                        id="system-config-perm" checked>
+                                                    <label class="form-check-label" for="system-config-perm">System
+                                                        Configuration</label>
+                                                </div>
+                                            </div>
+                                            <div class="permission-item">
+                                                <div class="form-check form-switch">
+                                                    <input class="form-check-input" type="checkbox"
+                                                        id="access-control-perm" checked disabled>
+                                                    <label class="form-check-label" for="access-control-perm">Access
+                                                        Control</label>
+                                                </div>
+                                            </div>
+                                            <div class="permission-item">
+                                                <div class="form-check form-switch">
+                                                    <input class="form-check-input" type="checkbox" id="audit-logs-perm"
+                                                        checked>
+                                                    <label class="form-check-label" for="audit-logs-perm">Audit Logs
+                                                        Access</label>
+                                                </div>
+                                            </div>
+                                            <div class="permission-item">
+                                                <div class="form-check form-switch">
+                                                    <input class="form-check-input" type="checkbox"
+                                                        id="system-health-perm" checked>
+                                                    <label class="form-check-label" for="system-health-perm">System
+                                                        Health Monitoring</label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="mt-3">
+                                            <button class="btn btn-primary btn-sm" id="save-permissions-btn">
+                                                <i class="fas fa-save me-1"></i> Save Permissions
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Demand Predictor -->
+                <div id="demand-predictor" class="page">
+                    <div class="container-fluid mt-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="fas fa-chart-line me-2"></i> Passenger Demand Forecasting
+                            </div>
+                            <div class="card-body">
+                                <p class="text-muted">Use the trained machine learning model to predict passenger demand
+                                    for a specific route, stop, and time.</p>
+                                <div class="row">
+                                    <div class="col-md-3">
+                                        <label for="demand-route" class="form-label">Route</label>
+                                        <select id="demand-route" class="form-select"></select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label for="demand-stop" class="form-label">Stop</label>
+                                        <select id="demand-stop" class="form-select"></select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label for="demand-timestamp" class="form-label">Date and Time</label>
+                                        <input type="datetime-local" id="demand-timestamp" class="form-control">
+                                    </div>
+                                    <div class="col-md-2 d-flex align-items-end">
+                                        <button class="btn btn-primary w-100" id="predict-demand-btn">
+                                            <i class="fas fa-search me-1"></i> Predict
+                                        </button>
+                                    </div>
+                                </div>
+                                <div id="demand-result-container" class="text-center mt-4 p-4 rounded"
+                                    style="background-color: #f8f9fa; display: none;">
+                                    <h4>Predicted Demand</h4>
+                                    <h2 class="display-4 fw-bold text-primary" id="demand-result-value">---</h2>
+                                    <p class="text-muted">passengers</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Audit Logs Page -->
+                <div id="audit-logs" class="page">
+                    <div class="container-fluid mt-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="fas fa-clipboard-list me-2"></i> Audit Logs
+                                <button class="btn btn-sm btn-outline-primary" id="export-logs-btn">
+                                    <i class="fas fa-download me-1"></i> Export Logs
+                                </button>
+                            </div>
+                            <div class="card-body">
+                                <div class="log-filters">
+                                    <div class="row">
+                                        <div class="col-md-3">
+                                            <div class="mb-3">
+                                                <label for="log-date-from" class="form-label">Date From</label>
+                                                <input type="date" class="form-control" id="log-date-from">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="mb-3">
+                                                <label for="log-date-to" class="form-label">Date To</label>
+                                                <input type="date" class="form-control" id="log-date-to">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="mb-3">
+                                                <label for="log-user" class="form-label">User</label>
+                                                <select class="form-select" id="log-user">
+                                                    <option value="">All Users</option>
+                                                    <option value="admin">Admin</option>
+                                                    <option value="johndoe">John Doe</option>
+                                                    <option value="janesmith">Jane Smith</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="mb-3">
+                                                <label for="log-action" class="form-label">Action Type</label>
+                                                <select class="form-select" id="log-action">
+                                                    <option value="">All Actions</option>
+                                                    <option value="login">Login</option>
+                                                    <option value="create">Create</option>
+                                                    <option value="update">Update</option>
+                                                    <option value="delete">Delete</option>
+                                                    <option value="system">System Event</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex justify-content-end">
+                                        <button class="btn btn-sm btn-secondary me-2" id="clear-filters-btn">
+                                            <i class="fas fa-times me-1"></i> Clear Filters
+                                        </button>
+                                        <button class="btn btn-sm btn-primary" id="apply-filters-btn">
+                                            <i class="fas fa-filter me-1"></i> Apply Filters
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-hover" id="audit-logs-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Timestamp</th>
+                                                <th>User</th>
+                                                <th>Action</th>
+                                                <th>Details</th>
+                                                <th>IP Address</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td>2023-10-15 10:42:15</td>
+                                                <td>admin</td>
+                                                <td><span class="badge bg-success">Login</span></td>
+                                                <td>User logged in successfully</td>
+                                                <td>192.168.1.15</td>
+                                            </tr>
+                                            <tr>
+                                                <td>2023-10-15 10:30:45</td>
+                                                <td>admin</td>
+                                                <td><span class="badge bg-info">Create</span></td>
+                                                <td>Created new user: johndoe</td>
+                                                <td>192.168.1.15</td>
+                                            </tr>
+                                            <tr>
+                                                <td>2023-10-15 09:15:22</td>
+                                                <td>janesmith</td>
+                                                <td><span class="badge bg-primary">Update</span></td>
+                                                <td>Updated bus B002 maintenance record</td>
+                                                <td>192.168.1.27</td>
+                                            </tr>
+                                            <tr>
+                                                <td>2023-10-14 16:45:33</td>
+                                                <td>admin</td>
+                                                <td><span class="badge bg-danger">Delete</span></td>
+                                                <td>Deleted timetable entry T012</td>
+                                                <td>192.168.1.15</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- System Health Page -->
+                <div id="system-health" class="page">
+                    <div class="container-fluid mt-4">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <i class="fas fa-microchip me-2"></i> CPU Usage
+                                        <span class="badge bg-success" id="cpu-status">Normal</span>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="chart-container">
+                                            <canvas id="cpu-usage-chart"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <i class="fas fa-memory me-2"></i> Memory Usage
+                                        <span class="badge bg-warning" id="memory-status">High</span>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="chart-container">
+                                            <canvas id="memory-usage-chart"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row mt-4">
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <i class="fas fa-hdd me-2"></i> Disk Usage
+                                        <span class="badge bg-success" id="disk-status">Normal</span>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="chart-container">
+                                            <canvas id="disk-usage-chart"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <i class="fas fa-network-wired me-2"></i> Network Traffic
+                                        <span class="badge bg-success" id="network-status">Normal</span>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="chart-container">
+                                            <canvas id="network-usage-chart"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- All Modals (User, Bus, Route, Timetable, Delete) -->
+    <!-- User Modal -->
+    <div class="modal fade" id="userModal" tabindex="-1" aria-labelledby="userModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="userModalLabel">Add New User</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form class="user-form" id="userForm">
+                        <input type="hidden" id="user-id">
+                        <div class="mb-3">
+                            <label for="userName" class="form-label">Full Name</label>
+                            <input type="text" class="form-control" id="userName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="userEmail" class="form-label">Email Address</label>
+                            <input type="email" class="form-control" id="userEmail" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="userRole" class="form-label">Role</label>
+                            <select class="form-select" id="userRole" required>
+                                <option value="">Select Role</option>
+                                <option value="admin">Administrator</option>
+                                <option value="operator">Operator</option>
+                                <option value="driver">Driver</option>
+                            </select>
+                        </div>
+                        <div class="mb-3" id="user-password-field">
+                            <label for="userPassword" class="form-label">Password</label>
+                            <input type="password" class="form-control" id="userPassword" required>
+                        </div>
+                        <div class="mb-3" id="user-confirm-password-field">
+                            <label for="confirmPassword" class="form-label">Confirm Password</label>
+                            <input type="password" class="form-control" id="confirmPassword" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="userStatus" class="form-label">Status</label>
+                            <select class="form-select" id="userStatus" required>
+                                <option value="active">Active</option>
+                                <option value="inactive">Inactive</option>
+                                <option value="pending">Pending</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="saveUser">Save User</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Bus Modal -->
+    <div class="modal fade" id="busModal" tabindex="-1" aria-labelledby="busModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="busModalLabel">Add New Bus</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form class="bus-form" id="busForm">
+                        <input type="hidden" id="bus-id">
+                        <div class="mb-3">
+                            <label for="busLicense" class="form-label">License Plate</label>
+                            <input type="text" class="form-control" id="busLicense" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="busModel" class="form-label">Model</label>
+                            <input type="text" class="form-control" id="busModel" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="busCapacity" class="form-label">Passenger Capacity</label>
+                            <input type="number" class="form-control" id="busCapacity" min="10" max="100" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="busStatus" class="form-label">Status</label>
+                            <select class="form-select" id="busStatus" required>
+                                <option value="active">Active</option>
+                                <option value="maintenance">Maintenance</option>
+                                <option value="inactive">Inactive</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="busRoute" class="form-label">Assigned Route</label>
+                            <select class="form-select" id="busRoute">
+                                <option value="">Select Route (Optional)</option>
+                                <!-- Routes will be populated by JS -->
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="lastMaintenance" class="form-label">Last Maintenance Date</label>
+                            <input type="date" class="form-control" id="lastMaintenance" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="saveBus">Save Bus</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Route Modal -->
+    <div class="modal fade" id="routeModal" tabindex="-1" aria-labelledby="routeModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="routeModalLabel">Add New Route</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form class="route-form" id="routeForm">
+                        <input type="hidden" id="route-id">
+                        <div class="mb-3">
+                            <label for="routeName" class="form-label">Route Name</label>
+                            <input type="text" class="form-control" id="routeName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="startPoint" class="form-label">Start Point</label>
+                            <input type="text" class="form-control" id="startPoint" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="endPoint" class="form-label">End Point</label>
+                            <input type="text" class="form-control" id="endPoint" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="routeDistance" class="form-label">Distance (km)</label>
+                            <input type="number" class="form-control" id="routeDistance" step="0.1" min="1" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="estimatedTime" class="form-label">Estimated Time (minutes)</label>
+                            <input type="number" class="form-control" id="estimatedTime" min="5" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="numberOfStops" class="form-label">Number of Stops</label>
+                            <input type="number" class="form-control" id="numberOfStops" min="2" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="routeStatus" class="form-label">Status</label>
+                            <select class="form-select" id="routeStatus" required>
+                                <option value="active">Active</option>
+                                <option value="inactive">Inactive</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="saveRoute">Save Route</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Timetable Modal -->
+    <div class="modal fade" id="timetableModal" tabindex="-1" aria-labelledby="timetableModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="timetableModalLabel">Add Timetable Entry</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form class="timetable-form" id="timetableForm">
+                        <input type="hidden" id="timetable-id">
+                        <div class="mb-3">
+                            <label for="timetableRoute" class="form-label">Route</label>
+                            <select class="form-select" id="timetableRoute" required>
+                                <option value="">Select Route</option>
+                                <!-- Routes will be populated by JS -->
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="timetableBus" class="form-label">Bus</label>
+                            <select class="form-select" id="timetableBus" required>
+                                <option value="">Select Bus</option>
+                                <!-- Buses will be populated by JS -->
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="timetableDriver" class="form-label">Driver</label>
+                            <select class="form-select" id="timetableDriver" required>
+                                <option value="">Select Driver</option>
+                                <!-- Drivers will be populated by JS -->
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="departureTime" class="form-label">Departure Time</label>
+                            <input type="time" class="form-control" id="departureTime" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="arrivalTime" class="form-label">Estimated Arrival Time</label>
+                            <input type="time" class="form-control" id="arrivalTime" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="timetableStatus" class="form-label">Status</label>
+                            <select class="form-select" id="timetableStatus" required>
+                                <option value="scheduled">Scheduled</option>
+                                <option value="on-time">On Time</option>
+                                <option value="delayed">Delayed</option>
+                                <option value="cancelled">Cancelled</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="saveTimetable">Save Entry</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Delete Confirmation Modal -->
+    <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deleteModalLabel">Confirm Deletion</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to delete this item? This action cannot be undone.</p>
+                    <input type="hidden" id="delete-id">
+                    <input type="hidden" id="delete-type">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger" id="confirmDelete">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Bootstrap & jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Data storage for all entities (will be managed by JS)
+        let usersData = [];
+        let busesData = [];
+        let routesData = [];
+        let timetableData = [];
+        // Role permissions data (can also be fetched from server in a real app)
+        let rolePermissions = {
+            admin: { name: "Administrator", userManagement: true, busManagement: true, routeManagement: true, timetableManagement: true, systemConfig: true, accessControl: true, auditLogs: true, systemHealth: true },
+            operator: { name: "Operator", userManagement: false, busManagement: true, routeManagement: true, timetableManagement: true, systemConfig: false, accessControl: false, auditLogs: true, systemHealth: false },
+            driver: { name: "Driver", userManagement: false, busManagement: false, routeManagement: false, timetableManagement: false, systemConfig: false, accessControl: false, auditLogs: false, systemHealth: false }
+        };
+        // Current editing item
+        let currentEditingItem = null;
+        let currentSelectedRole = "admin";
+
+        // Function to show toast notification
+        function showToast(message, type = 'info') {
+            const toastId = 'toast-' + Math.random().toString(36).substr(2, 9);
+            const toastHtml = `
+                <div id="${toastId}" class="toast align-items-center text-white bg-${type} border-0" role="alert" aria-live="assertive" aria-atomic="true">
+                    <div class="d-flex">
+                        <div class="toast-body">${message}</div>
+                        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                    </div>
+                </div>`;
+            $('.toast-container').append(toastHtml);
+            const toastElement = document.getElementById(toastId);
+            const bsToast = new bootstrap.Toast(toastElement, { delay: 3000 });
+            bsToast.show();
+            toastElement.addEventListener('hidden.bs.toast', () => {
+                toastElement.remove();
+            });
+        }
+
+        // Page navigation and initialization logic
+        $(document).ready(function () {
+            // Function to show a page and update nav link
+            function showPage(pageId) {
+                $('.page').removeClass('active');
+                $(`#${pageId}`).addClass('active');
+                $('.nav-link').removeClass('active');
+                $(`.nav-link[data-page="${pageId}"]`).addClass('active');
+                const pageTitle = $(`.nav-link[data-page="${pageId}"] span`).text();
+                $('#page-title').text(pageTitle);
+
+                if ($(window).width() < 768) {
+                    $('#sidebar').removeClass('show');
+                    $('#sidebar-overlay').removeClass('active');
+                }
+            }
+
+            // Sidebar and navigation handlers
+            $('#sidebar-toggle, #sidebar-overlay').click(() => {
+                $('#sidebar').toggleClass('show');
+                $('#sidebar-overlay').toggleClass('active');
+            });
+
+            $('.nav-link').click(function(e) {
+                const pageId = $(this).data('page');
+                if (pageId) {
+                    e.preventDefault();
+                    showPage(pageId);
+                }
+            });
+
+            // Update clock
+            function updateTime() {
+                $('#current-time').text(new Date().toLocaleTimeString());
+            }
+            updateTime();
+            setInterval(updateTime, 1000);
+
+            // Initialize data tables
+            renderUsersTable();
+            renderBusesTable();
+            renderRoutesTable();
+            renderTimetableEntries();
+            initializeCharts();
+        });
+
+        // Data rendering functions
+        function renderUsersTable() {
+            const users = [
+                { id: 1, name: 'John Doe', email: 'john@example.com', role: 'admin', status: 'active', lastLogin: '2023-10-15 10:30' },
+                { id: 2, name: 'Jane Smith', email: 'jane@example.com', role: 'operator', status: 'active', lastLogin: '2023-10-15 09:15' },
+                { id: 3, name: 'Bob Johnson', email: 'bob@example.com', role: 'driver', status: 'inactive', lastLogin: '2023-10-14 16:45' }
+            ];
+            
+            const tbody = $('#users-table-body');
+            tbody.empty();
+            users.forEach(user => {
+                const statusClass = user.status === 'active' ? 'user-active' : user.status === 'inactive' ? 'user-inactive' : 'user-pending';
+                tbody.append(`
+                    <tr>
+                        <td>${user.id}</td>
+                        <td>${user.name}</td>
+                        <td>${user.email}</td>
+                        <td><span class="badge user-role ${statusClass}">${user.role}</span></td>
+                        <td><span class="badge ${statusClass}">${user.status}</span></td>
+                        <td>${user.lastLogin}</td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="btn btn-sm btn-outline-primary" onclick="editUser(${user.id})">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="deleteUser(${user.id})">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `);
+            });
+        }
+
+        function renderBusesTable() {
+            const buses = [
+                { id: 'B001', license: 'GJ-01-AB-1234', model: 'Tata Starbus', capacity: 50, status: 'active', route: 'R101', lastMaintenance: '2023-10-01' },
+                { id: 'B002', license: 'GJ-01-CD-5678', model: 'Ashok Leyland', capacity: 45, status: 'maintenance', route: 'R102', lastMaintenance: '2023-09-15' },
+                { id: 'B003', license: 'GJ-01-EF-9012', model: 'Volvo B7R', capacity: 60, status: 'active', route: 'R103', lastMaintenance: '2023-10-10' }
+            ];
+            
+            const tbody = $('#buses-table-body');
+            tbody.empty();
+            buses.forEach(bus => {
+                const statusClass = bus.status === 'active' ? 'bus-status-available' : 
+                                 bus.status === 'maintenance' ? 'bus-status-maintenance' : 'bus-status-occupied';
+                tbody.append(`
+                    <tr>
+                        <td>${bus.id}</td>
+                        <td>${bus.license}</td>
+                        <td>${bus.model}</td>
+                        <td>${bus.capacity}</td>
+                        <td><span class="${statusClass}">${bus.status}</span></td>
+                        <td>${bus.route}</td>
+                        <td>${bus.lastMaintenance}</td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="btn btn-sm btn-outline-primary" onclick="editBus('${bus.id}')">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="deleteBus('${bus.id}')">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `);
+            });
+        }
+
+        function renderRoutesTable() {
+            const routes = [
+                { id: 'R101', name: 'Central to North', start: 'Kalupur Railway Station', end: 'Bopal', distance: '25.5', time: '45', stops: 6, status: 'active' },
+                { id: 'R102', name: 'East to West', start: 'Maninagar', end: 'Shilaj Circle', distance: '18.2', time: '35', stops: 5, status: 'active' },
+                { id: 'R103', name: 'North to South', start: 'Gota Cross Road', end: 'Narol', distance: '22.8', time: '40', stops: 5, status: 'active' }
+            ];
+            
+            const tbody = $('#routes-table-body');
+            tbody.empty();
+            routes.forEach(route => {
+                tbody.append(`
+                    <tr>
+                        <td>${route.id}</td>
+                        <td>${route.name}</td>
+                        <td>${route.start}</td>
+                        <td>${route.end}</td>
+                        <td>${route.distance} km</td>
+                        <td>${route.time} min</td>
+                        <td>${route.stops}</td>
+                        <td><span class="badge bg-success">${route.status}</span></td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="btn btn-sm btn-outline-primary" onclick="editRoute('${route.id}')">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="deleteRoute('${route.id}')">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `);
+            });
+        }
+
+        function renderTimetableEntries() {
+            const entries = [
+                { id: 'T001', route: 'R101', bus: 'B001', driver: 'John Driver', departure: '08:00', arrival: '08:45', status: 'on-time' },
+                { id: 'T002', route: 'R102', bus: 'B002', driver: 'Jane Driver', departure: '09:30', arrival: '10:05', status: 'delayed' },
+                { id: 'T003', route: 'R103', bus: 'B003', driver: 'Bob Driver', departure: '11:00', arrival: '11:40', status: 'scheduled' }
+            ];
+            
+            const container = $('#timetable-entries');
+            container.empty();
+            entries.forEach(entry => {
+                const statusClass = entry.status === 'on-time' ? 'bg-success' : 
+                                 entry.status === 'delayed' ? 'bg-warning' : 'bg-info';
+                container.append(`
+                    <div class="timetable-entry">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="timetable-time">${entry.departure} - ${entry.arrival}</span>
+                                <span class="timetable-route ms-3">${entry.route} | ${entry.bus}</span>
+                            </div>
+                            <div>
+                                <span class="badge timetable-status ${statusClass}">${entry.status}</span>
+                                <span class="ms-2 text-muted">${entry.driver}</span>
+                            </div>
+                        </div>
+                    </div>
+                `);
+            });
+        }
+
+        function initializeCharts() {
+            // CPU Usage Chart
+            const cpuCtx = document.getElementById('cpu-usage-chart');
+            if (cpuCtx) {
+                new Chart(cpuCtx, {
+                    type: 'line',
+                    data: {
+                        labels: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00'],
+                        datasets: [{
+                            label: 'CPU Usage %',
+                            data: [25, 30, 45, 42, 38, 35],
+                            borderColor: '#28a745',
+                            backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: { beginAtZero: true, max: 100 }
+                        }
+                    }
+                });
+            }
+
+            // Memory Usage Chart
+            const memoryCtx = document.getElementById('memory-usage-chart');
+            if (memoryCtx) {
+                new Chart(memoryCtx, {
+                    type: 'line',
+                    data: {
+                        labels: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00'],
+                        datasets: [{
+                            label: 'Memory Usage %',
+                            data: [60, 65, 70, 68, 72, 68],
+                            borderColor: '#ffc107',
+                            backgroundColor: 'rgba(255, 193, 7, 0.1)',
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: { beginAtZero: true, max: 100 }
+                        }
+                    }
+                });
+            }
+        }
+
+        // Action functions
+        function editUser(id) {
+            showToast('Edit user functionality would be implemented here', 'info');
+        }
+
+        function deleteUser(id) {
+            if (confirm('Are you sure you want to delete this user?')) {
+                showToast('User deleted successfully', 'success');
+                renderUsersTable();
+            }
+        }
+
+        function editBus(id) {
+            showToast('Edit bus functionality would be implemented here', 'info');
+        }
+
+        function deleteBus(id) {
+            if (confirm('Are you sure you want to delete this bus?')) {
+                showToast('Bus deleted successfully', 'success');
+                renderBusesTable();
+            }
+        }
+
+        function editRoute(id) {
+            showToast('Edit route functionality would be implemented here', 'info');
+        }
+
+        function deleteRoute(id) {
+            if (confirm('Are you sure you want to delete this route?')) {
+                showToast('Route deleted successfully', 'success');
+                renderRoutesTable();
+            }
+        }
+
+        // --- START: MODIFIED CODE FOR DEMAND PREDICTOR ---
+        document.addEventListener('DOMContentLoaded', function () {
+            // This is the data injected by Flask/Jinja. The `| tojson` filter makes it a safe JSON string.
+            const predictorRoutes = {{ routes_data | tojson
+        }};
+
+        const routeSelect = document.getElementById('demand-route');
+        const stopSelect = document.getElementById('demand-stop');
+
+        // Populate route dropdown
+        if (routeSelect) {
+            Object.keys(predictorRoutes).forEach(routeId => {
+                const option = new Option(routeId, routeId);
+                routeSelect.add(option);
+            });
+        }
+
+        // Function to update stops based on selected route
+        function updateStopOptions() {
+            if (!routeSelect || !stopSelect) return;
+            const selectedRoute = routeSelect.value;
+            stopSelect.innerHTML = ''; // Clear existing options
+            if (predictorRoutes[selectedRoute]) {
+                predictorRoutes[selectedRoute].forEach(stopName => {
+                    const option = new Option(stopName, stopName);
+                    stopSelect.add(option);
+                });
+            }
+        }
+
+        // Initial population and event listener
+        updateStopOptions();
+        if (routeSelect) {
+            routeSelect.addEventListener('change', updateStopOptions);
+        }
+
+        // Set default datetime to now
+        const now = new Date();
+        now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+        const demandTimestampInput = document.getElementById('demand-timestamp');
+        if (demandTimestampInput) {
+            demandTimestampInput.value = now.toISOString().slice(0, 16);
+        }
+
+        // Prediction button click handler
+        const predictBtn = document.getElementById('predict-demand-btn');
+        if (predictBtn) {
+            predictBtn.addEventListener('click', async function () {
+                const routeId = routeSelect.value;
+                const stopName = stopSelect.value;
+                const timestamp = demandTimestampInput.value;
+
+                if (!timestamp) {
+                    showToast('Please select a date and time.', 'danger');
+                    return;
+                }
+
+                const resultContainer = document.getElementById('demand-result-container');
+                const resultValue = document.getElementById('demand-result-value');
+
+                resultValue.innerHTML = '<div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>';
+                resultContainer.style.display = 'block';
+
+                try {
+                    const response = await fetch('/predict_demand', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            route_id: routeId,
+                            stop_name: stopName,
+                            timestamp: timestamp
+                        })
+                    });
+
+                    const data = await response.json();
+                    if (!response.ok) {
+                        throw new Error(data.error || `HTTP error! status: ${response.status}`);
+                    }
+
+                    resultValue.textContent = data.predicted_demand;
+
+                } catch (error) {
+                    console.error("Prediction fetch error:", error);
+                    resultValue.textContent = 'Error';
+                    showToast(error.message, 'danger');
+                }
+            });
+        }
+        });
+        // --- END: MODIFIED CODE FOR DEMAND PREDICTOR ---
+    </script>
+</body>
+
+</html>
